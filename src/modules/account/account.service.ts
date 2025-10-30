@@ -1,0 +1,80 @@
+import { ObjectId } from "mongodb";
+import db from "database/index.js";
+import type { AccountModel, AccountScope } from "./account.schema.js";
+import type { CreateOrUpdatePayload } from "./validation/createOrUpdateValidation.middleware.js";
+
+const ACCOUNT_COLLECTION = "accounts";
+
+export const createAccount = async (payload: CreateOrUpdatePayload) => {
+  try {
+    const collection =
+      db.collection<Omit<AccountModel, "_id">>(ACCOUNT_COLLECTION);
+    const response = await collection.insertOne({
+      ...payload,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    return { success: true, insertedId: response.insertedId };
+  } catch (error) {
+    console.error("Failed to create account");
+    console.error(error);
+    return { success: false, insertedId: null };
+  }
+};
+
+export const updateAccount = async (
+  id: string,
+  payload: CreateOrUpdatePayload
+) => {
+  try {
+    const collection = db.collection<AccountModel>(ACCOUNT_COLLECTION);
+    const updateResponse = await collection.updateOne(
+      {
+        _id: new ObjectId(id),
+      },
+      {
+        $set: {
+          ...payload,
+          updatedAt: new Date(),
+        },
+      }
+    );
+
+    return {
+      success: true,
+      updated: updateResponse.modifiedCount === 1,
+    };
+  } catch (error) {
+    console.error("Failed to update account");
+    console.error(error);
+    return { success: false, updated: false };
+  }
+};
+
+export const getAccountStats = async () => {
+  try {
+    const collection = db.collection<AccountModel>(ACCOUNT_COLLECTION);
+    console.log(await collection.find({}).toArray());
+    const response = await collection
+      .aggregate<{ _id: AccountScope; count: number }>([
+        {
+          $group: {
+            _id: "$scope",
+            count: { $count: {} },
+          },
+        },
+      ])
+      .toArray();
+
+    const formattedResponse = response.reduce((acc, curr) => {
+      acc[curr._id] = curr.count;
+      return acc;
+    }, {} as Record<AccountScope, number>);
+
+    return { success: true, stats: formattedResponse };
+  } catch (error) {
+    console.error("Failed to get stats");
+    console.error(error);
+    return { success: false, stats: null };
+  }
+};
