@@ -14,11 +14,14 @@ export const createAccount = async (payload: CreateOrUpdatePayload) => {
       createdAt: new Date(),
       updatedAt: new Date(),
     });
-    return { success: true, insertedId: response.insertedId };
+    const insertedDocument = await collection.findOne({
+      _id: response.insertedId,
+    });
+    return { success: true, insertedDocument };
   } catch (error) {
     console.error("Failed to create account");
     console.error(error);
-    return { success: false, insertedId: null };
+    return { success: false, insertedDocument: null };
   }
 };
 
@@ -28,7 +31,7 @@ export const updateAccount = async (
 ) => {
   try {
     const collection = db.collection<AccountModel>(ACCOUNT_COLLECTION);
-    const updateResponse = await collection.updateOne(
+    const updateResponse = await collection.findOneAndUpdate(
       {
         _id: new ObjectId(id),
       },
@@ -37,24 +40,24 @@ export const updateAccount = async (
           ...payload,
           updatedAt: new Date(),
         },
-      }
+      },
+      { returnDocument: "after" }
     );
 
     return {
       success: true,
-      updated: updateResponse.modifiedCount === 1,
+      updated: updateResponse,
     };
   } catch (error) {
     console.error("Failed to update account");
     console.error(error);
-    return { success: false, updated: false };
+    return { success: false, updated: null };
   }
 };
 
 export const getAccountStats = async () => {
   try {
     const collection = db.collection<AccountModel>(ACCOUNT_COLLECTION);
-    console.log(await collection.find({}).toArray());
     const response = await collection
       .aggregate<{ _id: AccountScope; count: number }>([
         {

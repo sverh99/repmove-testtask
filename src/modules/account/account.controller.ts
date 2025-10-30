@@ -13,11 +13,11 @@ export const createAccountController = async (
   try {
     const data = await AccountService.createAccount(req.body);
 
-    if (!data.success) {
+    if (!data.success || !data.insertedDocument) {
       return res.status(500).json();
     }
 
-    return res.status(201).json(data);
+    return res.status(201).json(data.insertedDocument);
   } catch (error) {
     return res.status(500).json();
   }
@@ -39,7 +39,7 @@ export const updateAccountController = async (
       return res.status(404).json();
     }
 
-    return res.status(200).json(data);
+    return res.status(200).json(data.updated);
   } catch (error) {
     return res.status(500).json();
   }
@@ -56,7 +56,7 @@ export const getAccountStatsController = async (
       return res.status(500).json();
     }
 
-    return res.status(200).json(response);
+    return res.status(200).json(response.stats);
   } catch (error) {
     return res.status(500).json();
   }
