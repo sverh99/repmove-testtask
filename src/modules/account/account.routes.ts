@@ -10,6 +10,6 @@ const router = express.Router();
 
 router.post("/", createOrUpdateValidationMiddleware, createAccountController);
 router.put("/:id", createOrUpdateValidationMiddleware, updateAccountController);
-router.get("/", getAccountStatsController);
+router.get("/stats", getAccountStatsController);
 
 export default router;
