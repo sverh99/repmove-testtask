@@ -1,6 +1,6 @@
 import { ObjectId } from "mongodb";
 import db from "database/index.js";
-import type { AccountModel, AccountScope } from "./account.schema.js";
+import { type AccountModel, AccountScope } from "./account.schema.js";
 import type { CreateOrUpdatePayload } from "./validation/createOrUpdateValidation.middleware.js";
 
 const ACCOUNT_COLLECTION = "accounts";
@@ -69,10 +69,16 @@ export const getAccountStats = async () => {
       ])
       .toArray();
 
+    const accountStatsDefaultValue: Record<AccountScope, number> = {
+      [AccountScope.Account]: 0,
+      [AccountScope.Child]: 0,
+      [AccountScope.Prospect]: 0,
+    };
+
     const formattedResponse = response.reduce((acc, curr) => {
       acc[curr._id] = curr.count;
       return acc;
-    }, {} as Record<AccountScope, number>);
+    }, accountStatsDefaultValue);
 
     return { success: true, stats: formattedResponse };
   } catch (error) {
